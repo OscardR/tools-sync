@@ -39,7 +39,10 @@ if [[ $# -gt 0 ]]; then
   TOOLS=("$@")
   log_info "Downloading specific tools: ${TOOLS[*]}"
 else
-  mapfile -t TOOLS < <(config_get_tool_list)
+  TOOLS=()
+  while IFS= read -r tool; do
+    TOOLS+=("${tool}")
+  done < <(config_get_tool_list)
   log_info "Downloading all tools (${#TOOLS[@]} total)"
 fi
 echo ""
@@ -104,11 +107,16 @@ download_tool() {
   fi
 
   # Download
-  download_file "${TOOL_URL}" "${download_target}"
+  if ! download_file "${TOOL_URL}" "${download_target}"; then
+    return 1
+  fi
 
   # Run post-download command (e.g. extract archive)
   if [[ -n "${TOOL_POST_CMD}" ]]; then
-    eval "${TOOL_POST_CMD}"
+    if ! eval "${TOOL_POST_CMD}"; then
+      log_error "Post-download command failed for ${tool}"
+      return 1
+    fi
     rm -f "${download_target}"
   fi
 
