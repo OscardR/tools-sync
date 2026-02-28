@@ -1,0 +1,55 @@
+# tools-sync configuration
+# ========================
+
+# ---------------------------------------------------------------------------
+# Artifact Manager (Artifactory)
+# ---------------------------------------------------------------------------
+# Credentials are read from environment variables:
+#   ARTIFACTORY_USER  – username or API-key identity
+#   ARTIFACTORY_TOKEN – password or API token
+artifactManager:
+  type: artifactory
+  url: "https://artifactory.example.com/artifactory"
+  repository: "cloud-engineering/tools/"
+
+# ---------------------------------------------------------------------------
+# S3 Publishing (optional – used by publish-s3.sh)
+# ---------------------------------------------------------------------------
+# Credentials come from the standard AWS chain (env vars, ~/.aws, instance role).
+s3:
+  bucket: "debug-tools"
+  region: "eu-west-1"
+
+# ---------------------------------------------------------------------------
+# Download settings
+# ---------------------------------------------------------------------------
+downloadDir: "./downloads"
+
+# Platform override (auto-detected if omitted).
+# Accepted values: linux/amd64, linux/arm64, darwin/amd64, darwin/arm64
+# platform: "linux/amd64"
+
+# ---------------------------------------------------------------------------
+# Tools and their versions
+# ---------------------------------------------------------------------------
+toolsVersions:
+  argocd: "2.13.3"
+  eksctl: "0.200.0"
+  kubectl: "1.32.1"
+  kubens: "0.9.5"
+  istioctl: "1.24.2"
+  yq: "4.45.1"
+  jq: "1.7.1"
+  awscli: "2.24.6"
+  vault: "1.18.4"
+  medusa: "0.9.5"
+  jf: "2.73.2"
+  git: "2.48.1"
+  k9s: "0.32.7"
+  terraform: "1.10.5"
+  terraform-docs: "0.19.0"
+  helm: "3.17.0"
+  helm-docs: "1.14.2"
+  crane: "0.20.3"
+  podman: "5.4.0"
+  roxctl: "4.6.2"
