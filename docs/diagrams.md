@@ -125,3 +125,92 @@ flowchart TD
     UL_DONE --> FINISH([Done])
     S3_DONE --> FINISH
 ```
+
+## Sequence Diagram — Download, Upload & Publish
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant DS as download.sh
+    participant Cfg as lib/config.sh<br/>(yq)
+    participant TS as tools/*.sh
+    participant DL as lib/common.sh<br/>(curl)
+    participant FS as downloads/
+    participant US as upload.sh
+    participant Art as lib/artifactory.sh
+    participant AF as Artifactory
+    participant PS as publish-s3.sh
+    participant S3L as lib/s3.sh
+    participant S3 as AWS S3
+
+    Note over User,S3: Phase 1 – Download
+
+    User ->> DS: ./download.sh [tool...]
+    DS ->> Cfg: config_get_tool_list()
+    Cfg -->> DS: [kubectl, helm, ...]
+    DS ->> Cfg: config_get_os() / config_get_arch()
+    Cfg -->> DS: linux/amd64
+
+    loop For each tool
+        DS ->> Cfg: config_get_tool_version(tool)
+        Cfg -->> DS: version
+        DS ->> TS: source tools/<tool>.sh
+        TS -->> DS: TOOL_URL, TOOL_POST_CMD?
+        DS ->> DS: Check if binary exists
+        alt Already downloaded
+            DS ->> DS: Skip
+        else Not downloaded
+            DS ->> DL: download_file(TOOL_URL, dest)
+            DL ->> DL: curl with retry
+            DL -->> DS: file saved
+            opt TOOL_POST_CMD set
+                DS ->> DS: eval TOOL_POST_CMD (tar/unzip)
+            end
+            DS ->> FS: chmod +x binary
+        end
+    end
+
+    DS -->> User: Summary (downloaded / skipped / failed)
+
+    Note over User,S3: Phase 2 – Upload to Artifactory
+
+    User ->> US: ./upload.sh
+    US ->> Cfg: artifactManager.url, repository
+    Cfg -->> US: URL, repo
+
+    loop For each file in downloads/
+        US ->> Art: artifactory_check_exists(repo_path)
+        Art ->> AF: HEAD request
+        AF -->> Art: 200 / 404
+        alt Already exists
+            Art -->> US: skip
+        else Not uploaded
+            Art ->> Art: compute SHA-256
+            Art ->> AF: PUT with checksum header
+            AF -->> Art: 201 Created
+            Art -->> US: uploaded ✓
+        end
+    end
+
+    US -->> User: Upload summary
+
+    Note over User,S3: Phase 3 – Publish to S3
+
+    User ->> PS: ./publish-s3.sh [--sync]
+    PS ->> Cfg: s3.bucket, s3.region
+    Cfg -->> PS: bucket, region
+
+    alt --sync flag
+        PS ->> S3L: s3_sync_dir(downloads/)
+        S3L ->> S3: aws s3 sync
+        S3 -->> S3L: synced ✓
+    else Individual uploads
+        loop For each file in downloads/
+            PS ->> S3L: s3_upload(file, key)
+            S3L ->> S3: aws s3 cp
+            S3 -->> S3L: uploaded ✓
+        end
+    end
+
+    PS -->> User: S3 publish summary
+```

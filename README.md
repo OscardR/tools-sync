@@ -282,8 +282,69 @@ jobs:
         run: ./publish-s3.sh
 ```
 
+### GitLab CI Example
+
+```yaml
+stages:
+  - download
+  - upload
+  - publish
+
+variables:
+  YQ_VERSION: "4.45.1"
+
+.install_yq: &install_yq
+  - wget -qO /usr/local/bin/yq
+    "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64"
+  - chmod +x /usr/local/bin/yq
+
+download:
+  stage: download
+  image: alpine:3.19
+  before_script:
+    - apk add --no-cache bash curl tar gzip unzip
+    - *install_yq
+  script:
+    - ./download.sh
+  artifacts:
+    paths:
+      - downloads/
+    expire_in: 1 day
+  rules:
+    - changes:
+        - config.yaml
+    - when: manual
+
+upload-artifactory:
+  stage: upload
+  image: alpine:3.19
+  needs: [download]
+  before_script:
+    - apk add --no-cache bash curl
+    - *install_yq
+  script:
+    - ./upload.sh
+  variables:
+    ARTIFACTORY_USER: $ARTIFACTORY_USER
+    ARTIFACTORY_TOKEN: $ARTIFACTORY_TOKEN
+
+publish-s3:
+  stage: publish
+  image: amazon/aws-cli:latest
+  needs: [download]
+  before_script:
+    - yum install -y tar gzip
+    - *install_yq
+  script:
+    - ./publish-s3.sh
+  variables:
+    AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+    AWS_DEFAULT_REGION: $AWS_DEFAULT_REGION
+```
+
 ---
 
 ## License
 
-MIT
+GNU
