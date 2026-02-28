@@ -125,7 +125,7 @@ download_tool() {
     chmod +x "${out_dir}/${binary_name}"
   fi
 
-  log_info "${tool} ${version} ✓"
+  log_info "${tool} ${version} ✅"
 }
 
 # ── Download loop ────────────────────────────────────────────────────────────

@@ -2,6 +2,91 @@
 
 ## Architecture Overview
 
+![Architecture Diagram](architecture.png)
+
+<details>
+    <summary>Architecture Diagram</summary>
+
+### Eraser.io
+
+```eraser.io
+title DevOps Tool Distribution System
+
+Configuration [color: purple, icon: settings] {
+config yaml [icon: file-text, label: "config.yaml"]
+}
+
+Orchestration [color: blue, icon: terminal] {
+download sh [icon: download, label: "download.sh"]
+upload sh [icon: upload, label: "upload.sh"]
+publish s3 sh [icon: cloud, label: "publish-s3.sh"]
+}
+
+Core Libraries [color: green, icon: book] {
+common sh [icon: code, label: "lib/common.sh"]
+config lib sh [icon: code, label: "lib/config.sh"]
+artifactory lib sh [icon: code, label: "lib/artifactory.sh"]
+s3 lib sh [icon: code, label: "lib/s3.sh"]
+}
+
+Tool Scripts [color: red, icon: tool] {
+kubectl sh [icon: k8s, label: "tools/kubectl.sh"]
+helm sh [icon: helm, label: "tools/helm.sh"]
+terraform sh [icon: terraform, label: "tools/terraform.sh"]
+other tools [icon: package, label: "tools/... (20 total)"]
+}
+
+External Systems [color: yellow, icon: globe] {
+GitHub Releases [icon: github]
+JFrog Artifactory [icon: jfrog]
+AWS S3 Bucket [icon: aws-s3]
+}
+
+Local Storage [color: gray, icon: folder] {
+downloads dir [icon: folder, label: "downloads/"]
+}
+
+// Configuration connections
+
+// Download script connections
+
+// Upload script connections
+upload sh > artifactory lib sh
+
+// S3 publish script connections
+publish s3 sh > s3 lib sh
+
+// Tool scripts to external systems
+
+// Tool scripts to local storage
+
+// Library to external system connections
+artifactory lib sh > JFrog Artifactory: REST API PUT
+s3 lib sh > AWS S3 Bucket: aws s3 cp
+
+// Local storage to orchestration
+
+legend {
+[connection: ">", label: "Data flow / dependency"]
+[color: purple, label: "Configuration"]
+[color: blue, label: "Orchestration scripts"]
+[color: green, label: "Core libraries"]
+[color: red, label: "Tool scripts"]
+[color: yellow, label: "External systems"]
+}
+config yaml > Orchestration
+download sh > Tool Scripts
+Orchestration > common sh
+Orchestration > config lib sh
+Tool Scripts > GitHub Releases: curl
+Tool Scripts > downloads dir: save
+upload sh < downloads dir: read
+publish s3 sh < downloads dir: read
+
+```
+
+### Mermaid
+
 ```mermaid
 graph TB
     subgraph "Configuration"
@@ -78,6 +163,8 @@ graph TB
     class GH,AF,S3 ext
     class DLD local
 ```
+
+</details>
 
 ## Activity Diagram — Full Workflow
 
